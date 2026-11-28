@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.0.6 — 2026-11-28
+
+- Update the locked Symfony components to 8.1.12 for the November 25 security advisories.
+
 ## 1.0.5 — 2026-11-23
 
 - `make:sympress-package` keeps empty objects (`"require-dev": {}`, `"extra": {}`, `"allow-plugins": {}`) when it adds the package to the root `composer.json`; they were rewritten as `[]` and Composer rejected the file.
