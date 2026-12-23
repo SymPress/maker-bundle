@@ -80,15 +80,11 @@ final class PackageAwareMakeController extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
-        if ($this->controllerClassData === null) {
-            $this->configureState($input);
-            $this->generateTests = (bool) $input->getOption('with-tests');
-        }
-
         $controllerClassData = $this->controllerClassData;
 
-        if (!$controllerClassData instanceof ClassData) {
-            throw new \LogicException('Controller class data was not initialized.');
+        if ($controllerClassData === null) {
+            $controllerClassData = $this->configureState($input);
+            $this->generateTests = (bool) $input->getOption('with-tests');
         }
 
         $controllerPath = $generator->generateClassFromClassData(
@@ -146,7 +142,7 @@ final class PackageAwareMakeController extends AbstractMaker
     {
     }
 
-    private function configureState(InputInterface $input): void
+    private function configureState(InputInterface $input): ClassData
     {
         $this->usesTwigTemplate = $this->isTwigInstalled() && !$input->getOption('no-template');
         $this->isInvokable = (bool) $input->getOption('invokable');
@@ -155,7 +151,7 @@ final class PackageAwareMakeController extends AbstractMaker
         $controllerClassName = $this->classDataFactory->classFromInput($controllerClass, 'Controller');
         $isAbsoluteNamespace = $this->classDataFactory->isAbsoluteClass($controllerClassName);
 
-        $this->controllerClassData = ClassData::create(
+        $controllerClassData = ClassData::create(
             class: $controllerClassName,
             suffix: 'Controller',
             extendsClass: AbstractController::class,
@@ -164,12 +160,13 @@ final class PackageAwareMakeController extends AbstractMaker
                 Route::class,
             ],
         );
+        $this->controllerClassData = $controllerClassData;
         $this->packageRootNamespace = $this->classDataFactory->packageRootNamespaceForClassData(
-            $this->controllerClassData,
+            $controllerClassData,
         );
         $relativeControllerName = $isAbsoluteNamespace
-            ? $this->classDataFactory->relativeNameFromAbsoluteClassData($this->controllerClassData, true)
-            : $this->controllerClassData->getClassName(relative: true, withoutSuffix: true);
+            ? $this->classDataFactory->relativeNameFromAbsoluteClassData($controllerClassData, true)
+            : $controllerClassData->getClassName(relative: true, withoutSuffix: true);
 
         $this->relativeControllerName = $this->packageRootNamespace === null
             ? $relativeControllerName
@@ -179,6 +176,8 @@ final class PackageAwareMakeController extends AbstractMaker
             Str::asFilePath($this->relativeControllerName),
             $this->isInvokable ? '.html.twig' : '/index.html.twig',
         );
+
+        return $controllerClassData;
     }
 
     private function testClassName(): string
